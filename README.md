@@ -1,5 +1,11 @@
 # Frame Bridge
 
+![A coffee landing page built in Figma by Claude with Frame Bridge](docs/hero.png)
+
+<sub>Built by Claude with `build_tree`: real frames, auto layout, live text and native shapes.</sub>
+
+[![npm](https://img.shields.io/npm/v/figma-frame-bridge)](https://www.npmjs.com/package/figma-frame-bridge) · Listed on the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.agnihotriharshit61/frame-bridge)
+
 A local bridge between Claude (or any MCP client) and Figma. It runs on your machine, so there are no rate limits.
 
 - **Whole designs in one call.** `build_tree` turns a JSON layer tree into real frames, live text in your fonts, gradients, effects, SVG and clipped images.

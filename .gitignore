@@ -5,3 +5,9 @@ library/
 *.tgz
 .DS_Store
 *.log
+
+# MCP registry publishing tool and its login tokens
+mcp-publisher.exe
+mcp-publisher
+mcp-publisher*.tar.gz
+.mcpregistry_*

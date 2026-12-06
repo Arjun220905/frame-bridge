@@ -342,23 +342,45 @@ function tbColor(c) {
 
 var tbFontCache = {};
 var tbMissingFonts = {};
+var tbStylesByFamily = null;
+
+// Style names differ between fonts ("SemiBold" vs "Semi Bold", "ExtraBold" vs "Extra Bold"),
+// so match them ignoring spaces, dashes and case against the styles the family really has.
+function tbNorm(s) { return String(s).toLowerCase().replace(/[\s_-]+/g, ""); }
+async function tbFindStyle(family, style) {
+  if (!tbStylesByFamily) {
+    tbStylesByFamily = {};
+    var all = await figma.listAvailableFontsAsync();
+    for (var i = 0; i < all.length; i++) {
+      var fn = all[i].fontName;
+      (tbStylesByFamily[fn.family] = tbStylesByFamily[fn.family] || []).push(fn.style);
+    }
+  }
+  var styles = tbStylesByFamily[family] || [];
+  var want = tbNorm(style);
+  for (var j = 0; j < styles.length; j++) if (tbNorm(styles[j]) === want) return styles[j];
+  return null;
+}
+
+async function tbTryLoad(family, style) {
+  try { await figma.loadFontAsync({ family: family, style: style }); return { family: family, style: style }; }
+  catch (e) {}
+  var real = await tbFindStyle(family, style);
+  if (real && real !== style) {
+    try { await figma.loadFontAsync({ family: family, style: real }); return { family: family, style: real }; }
+    catch (e2) {}
+  }
+  return null;
+}
 
 async function tbLoadFont(family, style) {
   var key = family + "::" + style;
   if (tbFontCache[key]) return tbFontCache[key];
-  var font = { family: family, style: style };
-  try {
-    await figma.loadFontAsync(font);
-  } catch (e) {
+  var font = await tbTryLoad(family, style);
+  if (!font) {
     tbMissingFonts[key] = true;
-    var fallbackStyle = style.indexOf("Italic") >= 0 ? style : style;
-    font = { family: "Inter", style: fallbackStyle };
-    try {
-      await figma.loadFontAsync(font);
-    } catch (e2) {
-      font = { family: "Inter", style: "Regular" };
-      await figma.loadFontAsync(font);
-    }
+    font = (await tbTryLoad("Inter", style)) || { family: "Inter", style: "Regular" };
+    if (font.style === "Regular") await figma.loadFontAsync(font);
   }
   tbFontCache[key] = font;
   return font;
