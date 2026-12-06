@@ -106,11 +106,7 @@ function mtWriteTrack(node, fieldName, keyframes) {
     if (!paints || paints === figma.mixed || !paints[f.index] || paints[f.index].type !== "SOLID") {
       throw new Error(node.name + ": " + f.collection + "[" + f.index + "] must be a solid paint to animate its colour");
     }
-    var all = Object.assign({}, node.manualKeyframeTracks || {});
-    var group = Object.assign({}, all[f.collection] || {});
-    group[f.index] = track;
-    all[f.collection] = group;
-    node.manualKeyframeTracks = all;
+    node.applyManualKeyframeTrack({ type: "INDEXED_ITEM", collection: f.collection, index: f.index }, track);
   }
 }
 
@@ -162,18 +158,17 @@ function mtSummary(node) {
   return { fields: fields, styles: styles };
 }
 
-// Writing {} to manualKeyframeTracks doesn't drop property tracks, so remove each one.
+// manualKeyframeTracks and animationStyles are read-only, so every change goes through the node methods.
+function mtKeyframeField(f) {
+  if (f.kind === "property") return { type: "PROPERTY", name: f.name };
+  if (f.kind === "effect") return { type: "INDEXED_ITEM", collection: "effects", index: f.index, field: f.field };
+  return { type: "INDEXED_ITEM", collection: f.collection, index: f.index };
+}
+function mtRemoveTrack(node, name) { node.removeManualKeyframeTrack(mtKeyframeField(mtField(name))); }
+function mtRemoveStyles(node) { (node.animationStyles || []).forEach(function (s) { node.removeAnimationStyle(s.id); }); }
 function mtClear(node) {
-  var fields = mtSummary(node).fields;
-  for (var i = 0; i < fields.length; i++) {
-    var f = mtField(fields[i]);
-    if (f.kind === "property") node.removeManualKeyframeTrack({ type: "PROPERTY", name: f.name });
-    else if (f.kind === "effect") node.removeManualKeyframeTrack({ type: "INDEXED_ITEM", collection: "effects", index: f.index, field: f.field });
-  }
-  var rest = Object.assign({}, node.manualKeyframeTracks || {});
-  delete rest.fills; delete rest.strokes;
-  node.manualKeyframeTracks = rest;
-  node.animationStyles = [];
+  mtSummary(node).fields.forEach(function (name) { mtRemoveTrack(node, name); });
+  mtRemoveStyles(node);
 }
 
 async function motionContext(p) {
@@ -269,20 +264,8 @@ async function removeMotion(p) {
       mtClear(node);
       removed.push("all");
     } else {
-      (p.tracks || []).forEach(function (name) {
-        var f = mtField(name);
-        if (f.kind === "property") node.removeManualKeyframeTrack({ type: "PROPERTY", name: f.name });
-        else if (f.kind === "effect") node.removeManualKeyframeTrack({ type: "INDEXED_ITEM", collection: "effects", index: f.index, field: f.field });
-        else {
-          var all = Object.assign({}, node.manualKeyframeTracks || {});
-          var group = Object.assign({}, all[f.collection] || {});
-          delete group[f.index];
-          all[f.collection] = group;
-          node.manualKeyframeTracks = all;
-        }
-        removed.push(name);
-      });
-      if (p.styles === true) { node.animationStyles = []; removed.push("styles"); }
+      (p.tracks || []).forEach(function (name) { mtRemoveTrack(node, name); removed.push(name); });
+      if (p.styles === true) { mtRemoveStyles(node); removed.push("styles"); }
       else (p.styles || []).forEach(function (sid) { node.removeAnimationStyle(sid); removed.push(sid); });
     }
     out.push({ id: node.id, name: node.name, removed: removed, left: mtSummary(node) });
