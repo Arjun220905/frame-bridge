@@ -1,0 +1,7 @@
+node_modules/
+dist/
+library/
+*.mcpb
+*.tgz
+.DS_Store
+*.log

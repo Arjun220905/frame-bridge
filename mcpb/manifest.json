@@ -1,0 +1,164 @@
+{
+  "manifest_version": "0.3",
+  "name": "framebridge",
+  "display_name": "Frame Bridge",
+  "version": "0.1.0",
+  "description": "Local, unlimited bridge between Claude and Figma: build whole designs in one call, run plugin-API code, use library components.",
+  "long_description": "Frame Bridge connects Claude to Figma through a local plugin, with no rate limits. It builds whole designs from a layer tree in one call, runs any Figma Plugin API code, edits auto layout, components, styles and variables, gives design-to-code context, compares frames against reference images, and makes FigJam boards. Everything stays on your computer.\n\nAfter installing, import the Figma plugin once (Plugins → Development → Import plugin from manifest…) from ~/.frame-bridge/plugin/manifest.json, which Frame Bridge creates on first start. Needs Node.js 18+ (the extension runs `npx -y framebridge`).",
+  "author": {
+    "name": "Harshit Agnihotri",
+    "url": "https://github.com/agnihotriharshit61"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/agnihotriharshit61/frame-bridge"
+  },
+  "homepage": "https://github.com/agnihotriharshit61/frame-bridge",
+  "documentation": "https://github.com/agnihotriharshit61/frame-bridge#readme",
+  "support": "https://github.com/agnihotriharshit61/frame-bridge/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "framebridge@0.1.0"
+      ],
+      "env": {
+        "FRAME_BRIDGE_TOOLS": "${user_config.tool_groups}"
+      }
+    }
+  },
+  "user_config": {
+    "tool_groups": {
+      "type": "string",
+      "title": "Extra tool groups",
+      "description": "Optional. Show extra groups as real tools at start, e.g. styles,figjam or all. Leave empty: Claude still reaches every tool through the tools tool.",
+      "required": false,
+      "default": ""
+    }
+  },
+  "tools": [
+    {
+      "name": "status",
+      "description": "Show the Figma link: port, connected files, which one is active, and any rejected connections."
+    },
+    {
+      "name": "pair",
+      "description": "Pair the Figma plugin once, using the short code shown in the plugin window (the user reads it to you)."
+    },
+    {
+      "name": "list_files",
+      "description": "List Figma files that have the plugin open."
+    },
+    {
+      "name": "use_file",
+      "description": "Send following commands to this Figma file (by name or id from list_files)."
+    },
+    {
+      "name": "get_document",
+      "description": "Pages of the open file and the top-level layers of the current page."
+    },
+    {
+      "name": "get_selection",
+      "description": "The currently selected layers."
+    },
+    {
+      "name": "get_nodes",
+      "description": "Details of layers by id, with children to the given depth (default 1)."
+    },
+    {
+      "name": "find_nodes",
+      "description": "Find layers on the current page (or inside a layer) by name text and/or type."
+    },
+    {
+      "name": "export_image",
+      "description": "Render a layer to an image and show it (PNG/JPG), or export SVG/PDF to a file."
+    },
+    {
+      "name": "build_tree",
+      "description": "Build a whole design in ONE call from a node tree."
+    },
+    {
+      "name": "build_from_file",
+      "description": "Build a design from a spec JSON on this computer ({tree, images, x, y})."
+    },
+    {
+      "name": "update_node",
+      "description": "Change any properties of a layer in one call: the build_tree node props (layout with mode 'none' removes it, sizing, fills, text…) plus visible, locked, parentI"
+    },
+    {
+      "name": "auto_layout",
+      "description": "Like Shift+A: wrap layers in a new auto layout frame (keeps their order and spacing), or add auto layout to a single frame in place."
+    },
+    {
+      "name": "undo",
+      "description": "Undo the last Frame Bridge action(s); each command is one undo step."
+    },
+    {
+      "name": "compare_visual",
+      "description": "Compare a Figma frame with a reference image (file path, URL, data URI) or another frame."
+    },
+    {
+      "name": "create_svg",
+      "description": "Import SVG markup as editable vector layers. For icons, logos and paths only. Build rectangles, ellipses and frames with build_tree, which makes real shapes."
+    },
+    {
+      "name": "clone_nodes",
+      "description": "Duplicate layers, optionally into another parent and/or at an offset."
+    },
+    {
+      "name": "delete_nodes",
+      "description": "Delete layers by id."
+    },
+    {
+      "name": "update_nodes",
+      "description": "Edit many layers in one call."
+    },
+    {
+      "name": "list_components",
+      "description": "Components and component sets in this file (all pages by default), with ids, variant options and properties."
+    },
+    {
+      "name": "create_instance",
+      "description": "Insert an instance of a local component by id or name; pick a variant and set properties (text, boolean, variant) in the same call."
+    },
+    {
+      "name": "set_instance_props",
+      "description": "On one or many instances: set component properties (variant, text, boolean, instance swap; names without the #id suffix) and/or swap to another component."
+    },
+    {
+      "name": "design_context",
+      "description": "Everything needed to code a frame: layer tree with Figma's Dev Mode CSS per layer, auto layout, text styles and mixed-style segments, named styles, bound variab"
+    },
+    {
+      "name": "execute_code",
+      "description": "Run JavaScript in the plugin with the full Figma Plugin API."
+    },
+    {
+      "name": "guide",
+      "description": "Short, tested how-tos."
+    },
+    {
+      "name": "tools",
+      "description": "Reach the extra tool groups (edit, components, styles, organise, figjam, library): describe a tool's arguments or call it."
+    }
+  ],
+  "keywords": [
+    "figma",
+    "design",
+    "figjam",
+    "design-to-code",
+    "mcp"
+  ],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ]
+  }
+}

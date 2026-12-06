@@ -1,0 +1,14 @@
+{
+  "name": "Frame Bridge",
+  "id": "frame-bridge-dev",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma", "figjam"],
+  "documentAccess": "dynamic-page",
+  "permissions": ["teamlibrary"],
+  "networkAccess": {
+    "allowedDomains": ["ws://localhost:3055", "ws://localhost:3056", "ws://localhost:3057", "ws://localhost:3058"],
+    "reasoning": "Connects only to the Frame Bridge app running on this computer."
+  }
+}
