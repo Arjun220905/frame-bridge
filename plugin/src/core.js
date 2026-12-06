@@ -97,6 +97,10 @@ async function runCommand(cmd, p, id) {
     case "motion_context": return motionContext(p);
     case "animate": progress(id); return animate(p);
     case "remove_motion": return removeMotion(p);
+    case "edit_keyframes": return editKeyframes(p);
+    case "copy_motion": return copyMotion(p);
+    case "edit_motion_style": return editMotionStyle(p);
+    case "set_timeline": return setTimeline(p);
     case "execute_code": return executeCode(p);
     case "catalog_library": progress(id); return catalogLibrary(p);
     case "insert_library_component": return insertLibraryComponent(p);

@@ -94,16 +94,21 @@ Sticky colours: gray, yellow, orange, red, pink, violet, blue, teal, green, whit
 For Framer: map auto layout stacks to Stacks, text styles to Framer text styles, variables to Framer tokens.`,
 
   motion: `# Motion (Figma Motion timelines)
-Tools (group "motion"): motion_context, animate, remove_motion. Needs Figma Motion on the account (Plugin API beta).
+Tools (group "motion"): motion_context, animate, edit_keyframes, copy_motion, edit_motion_style, set_timeline, remove_motion. Needs Figma Motion on the account (Plugin API beta).
 - Animate layers INSIDE a top-level frame; the frame owns the timeline. animate extends its duration to fit.
-- One call choreographs a whole screen: animate({stagger:0.08, items:[{nodeId:title, preset:"slideUp"}, {nodeId:body, preset:"fadeIn"}, {nodeId:cta, preset:"pop", delay:0.2}]}).
+- Build and animate together: give any layer below the top frame a motion prop in build_tree, e.g. {type:"TEXT", …, motion:{preset:"slideUp", delay:0.2}}; build_tree's motionStagger spaces them out.
+- Or one call choreographs an existing screen: animate({stagger:0.08, items:[{nodeId:title, preset:"slideUp"}, {nodeId:body, preset:"fadeIn"}, {nodeId:cta, preset:"pop", delay:0.2}]}).
 - Custom tracks: {nodeId, tracks:{TRANSLATION_Y:[{t:0, v:40}, {t:0.6, v:0, ease:"EASE_OUT"}], OPACITY:[{t:0, v:0}, {t:0.4, v:1}]}}. Times are seconds from the item's start (delay + stagger).
 - Transform fields add to the resting state: TRANSLATION 0 = in place, SCALE 1 = normal size, ROTATION degrees (negative = clockwise). OPACITY, WIDTH, CORNER_RADIUS etc. replace the value.
 - Colours: tracks:{"fills.0":[{t:0, v:"#C8743A"}, {t:1, v:"#2A1A12"}]} (solid paints only). Effects: "effects.0.RADIUS".
 - The first keyframe holds back to 0s and the last holds to the end, so no padding keyframes are needed.
 - Easing is how the move INTO a keyframe feels: EASE_OUT for entrances, EASE_IN for exits, "spring:0.3" for bounce, HOLD to jump.
 - Text reveals: style:{name:"TextStagger", props:{textDelayGrouping:"WORD", opacityEnabled:true}} on a text layer keeps the text editable.
-- Writing a track replaces that field's track on the layer; replace:true clears the layer's motion first. remove_motion takes it off.
+- animate writes whole tracks (it replaces that field's track); replace:true clears the layer first. To tweak, use edit_keyframes:
+  edit_keyframes({edits:[{nodeId, field:"TRANSLATION_Y", move:[{at:0.6, to:0.9}], ease:[{at:0.9, ease:"spring:0.4"}], add:[{t:1.2, v:-8}]}]}). Find times with motion_context({keyframes:true}).
+- Same motion on many layers: animate one, then copy_motion({sourceId, targetIds, stagger:0.08}).
+- Retime a style (e.g. TextStagger): edit_motion_style({nodeId, style:"TextStagger", duration:1.2, props:{textDelayGrouping:"LINE"}}). Timeline length: set_timeline.
+- remove_motion takes motion off (all, some tracks, or styles).
 - Keep UI motion subtle: 0.25–0.7s, stagger related items, EASE_OUT. export_image shows the resting state only; check with motion_context.`,
 
   prototype: `# Prototype

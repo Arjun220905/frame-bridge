@@ -312,6 +312,7 @@ async function tbBuildNode(spec, parent, images, report) {
     if (spec.fit) await tbFitImage(node, spec);
   }
   report.count++;
+  if (spec.motion) (report.motion = report.motion || []).push({ node: node, motion: spec.motion });
   if (spec.layout) applyContainerLayout(node, spec.layout);
   if (spec.children && "appendChild" in node) {
     for (var i = 0; i < spec.children.length; i++) {
@@ -368,6 +369,15 @@ async function buildTree(params) {
     figma.viewport.scrollAndZoomIntoView([root]);
   }
   var out = { id: root.id, name: root.name, nodesCreated: report.count, missingFonts: Object.keys(tbMissingFonts) };
+  // Nodes with a motion prop are animated after the whole tree exists (the timeline belongs to the top-level frame)
+  if (report.motion) {
+    try {
+      var items = report.motion.map(function (m) { return Object.assign({}, m.motion, { nodeId: m.node.id }); });
+      out.motion = (await animate({ items: items, stagger: params.motionStagger })).animated.map(function (a) { return { id: a.id, name: a.name, start: a.start, end: a.end }; });
+    } catch (e) {
+      (report.warnings = report.warnings || []).push("Design built, but motion wasn't applied: " + ((e && e.message) || e));
+    }
+  }
   if (report.warnings && report.warnings.length) out.warnings = report.warnings;
   return out;
 }

@@ -70,7 +70,7 @@ const GROUPS: Record<string, string[]> = {
   styles: ["list_styles", "create_style", "apply_style", "list_variables", "create_variables", "bind_variable"],
   organise: ["create_section", "get_annotations", "set_annotations", "get_prototype", "link_prototype"],
   figjam: ["figjam_board"],
-  motion: ["motion_context", "animate", "remove_motion"],
+  motion: ["motion_context", "animate", "edit_keyframes", "copy_motion", "edit_motion_style", "set_timeline", "remove_motion"],
   library: ["catalog_library", "list_libraries", "search_library", "insert_library_component", "apply_library_style", "list_enabled_library_variables"],
 };
 const registered: Record<string, any> = {};
@@ -175,13 +175,14 @@ layout {mode row|column, gap, counterGap, wrap, padding n|[v,h]|[t,r,b,l], align
 sizing {w,h: fixed|hug|fill}, absolute: true, min/maxWidth, min/maxHeight}. Auto layout children ignore x/y unless absolute.
 TEXT: characters, fontFamily, fontWeight, italic, fontSize, lineHeight(px), letterSpacing(px), textAlign, textCase, ranges [{start,end,...}],
 lines [strings] for exact line breaks, singleLine: true (auto width, anchored by textAlign). SVG: svg (icons, logos, paths only; use FRAME/RECT/ELLIPSE for shapes). CLONE: sourceId (+ recolor, fit contain|cover).
-Image paint {type:"IMAGE", image:"<key>"} + images map. More: guide('build_tree').`;
+Image paint {type:"IMAGE", image:"<key>"} + images map. motion on any layer below the top frame: {preset|tracks|style, delay} (as in animate; motionStagger staggers them). More: guide('build_tree').`;
 
 tool("build_tree", `Build a whole design in ONE call from a node tree. ${treeDoc}`, {
   tree: z.any(), images: z.record(z.string()).optional().describe("image key → file path, URL or data URI"),
   parentId: z.string().optional(), x: z.number().optional(), y: z.number().optional(), focus: z.boolean().optional(),
-}, async ({ tree, images, parentId, x, y, focus }) =>
-  run(async () => bridge.send("build_tree", { tree, images: await loadImages(images, ROOT), parentId, x, y, focus }, 300000)));
+  motionStagger: z.number().optional().describe("Seconds between layers that have motion"),
+}, async ({ tree, images, parentId, x, y, focus, motionStagger }) =>
+  run(async () => bridge.send("build_tree", { tree, images: await loadImages(images, ROOT), parentId, x, y, focus, motionStagger }, 300000)));
 
 tool("build_from_file", "Build a design from a spec JSON on this computer ({tree, images, x, y}). Image paths resolve next to the spec.", {
   specPath: z.string(), parentId: z.string().optional(), x: z.number().optional(), y: z.number().optional(), focus: z.boolean().optional(),
@@ -189,7 +190,7 @@ tool("build_from_file", "Build a design from a spec JSON on this computer ({tree
   const full = abs(specPath);
   const spec = JSON.parse(await readFile(full, "utf8"));
   const images = await loadImages(spec.images, dirname(full));
-  return bridge.send("build_tree", { tree: spec.tree, images, parentId, x: x ?? spec.x, y: y ?? spec.y, focus }, 300000);
+  return bridge.send("build_tree", { tree: spec.tree, images, parentId, x: x ?? spec.x, y: y ?? spec.y, focus, motionStagger: spec.motionStagger }, 300000);
 }));
 
 tool("update_node", "Change any properties of a layer in one call: the build_tree node props (layout with mode 'none' removes it, sizing, fills, text…) plus visible, locked, parentId, index.", {
@@ -391,7 +392,7 @@ tool("figjam_board", "FigJam only: build a board in one call. items [{ref, type:
 }, async (a) => run(() => bridge.send("figjam_board", a, 300000)));
 
 // ---------- motion ----------
-tool("motion_context", "Figma Motion: the timeline under a layer (or the selection): its duration, which layers are animated (tracks, animation styles), the playhead. keyframes: true adds full keyframe data; styles: true lists Figma's animation styles and their props.", {
+tool("motion_context", "Figma Motion: the timeline under a layer (or the selection): its duration, which layers are animated (tracks, animation styles), the playhead. keyframes: true adds every keyframe as {t, v, ease} per track plus style settings; styles: true lists Figma's animation styles and their props.", {
   nodeId: z.string().optional(), keyframes: z.boolean().optional(), styles: z.boolean().optional(), limit: z.number().optional(),
 }, async (a) => run(() => bridge.send("motion_context", a)));
 
@@ -403,6 +404,27 @@ stagger (s) offsets each item; the timeline is extended to fit. More: guide('mot
   items: z.array(z.record(z.any())), stagger: z.number().optional(), duration: z.number().optional(),
   distance: z.number().optional(), ease: z.any().optional(), extendTimeline: z.boolean().optional(),
 }, async (a) => run(() => bridge.send("animate", a, 120000)));
+
+tool("edit_keyframes", `Figma Motion: change existing keyframes without rewriting the track. edits: [{nodeId, field, remove?, move?, set?, ease?, shift?, scale?, add?}], applied in that order.
+Pick a keyframe by its time in seconds (at: 0.5) or by position ({index: 0}, {index: -1} = last). remove: [0.5]; move: [{at:0.5, to:0.8}]; set: [{at:0.5, v:120}]; ease: [{at:0.8, ease:"spring:0.4"}];
+shift: +0.2 moves every keyframe later (negative = earlier); scale: 2 makes the track twice as slow (from its first keyframe); add: [{t, v, ease}] adds or replaces the keyframe at t (also creates a new track).
+Fields as in animate (OPACITY, TRANSLATION_Y, fills.0, effects.0.RADIUS…). Read times first with motion_context({keyframes:true}).`, {
+  edits: z.array(z.record(z.any())), extendTimeline: z.boolean().optional(),
+}, async (a) => run(() => bridge.send("edit_keyframes", a)));
+
+tool("copy_motion", "Figma Motion: copy one layer's keyframes and animation styles onto other layers. delay shifts the copy; stagger adds that much more per target; fields limits which tracks; styles: false skips styles; replace: true clears the targets' motion first.", {
+  sourceId: z.string(), targetIds: z.array(z.string()), delay: z.number().optional(), stagger: z.number().optional(),
+  fields: z.array(z.string()).optional(), styles: z.boolean().optional(), replace: z.boolean().optional(), extendTimeline: z.boolean().optional(),
+}, async (a) => run(() => bridge.send("copy_motion", a)));
+
+tool("edit_motion_style", "Figma Motion: change an animation style already on a layer (by its applied id or style name, e.g. TextStagger): duration, delay (start time), shift (move by seconds) and props (merged with the current ones).", {
+  nodeId: z.string(), id: z.string().optional(), style: z.string().optional(), duration: z.number().optional(), delay: z.number().optional(),
+  shift: z.number().optional(), props: z.record(z.any()).optional(),
+}, async (a) => run(() => bridge.send("edit_motion_style", a)));
+
+tool("set_timeline", "Figma Motion: set the length (seconds) of the timeline that a layer's top-level frame owns. Shortening can cut off animation.", {
+  nodeId: z.string(), duration: z.number(),
+}, async (a) => run(() => bridge.send("set_timeline", a)));
 
 tool("remove_motion", "Figma Motion: remove animation from layers. With no tracks/styles it removes everything; tracks: ['OPACITY', 'fills.0'] removes those tracks; styles: [appliedId] or true removes animation styles.", {
   ids: z.array(z.string()), tracks: z.array(z.string()).optional(), styles: z.any().optional(),
