@@ -50,7 +50,7 @@ const abs = (p: string, base = ROOT) => resolveRead(p, base, HOME);
 const absOut = (p: string, base = ROOT) => resolveWrite(p, base, HOME);
 
 const server = new McpServer(
-  { name: "frame-bridge", version: "0.1.1" },
+  { name: "frame-bridge", version: "0.2.0" },
   {
     instructions: `Frame Bridge drives Figma through a local plugin, with no rate limits.
 - No setup calls needed: the link starts on the first command. If a tool says the plugin isn't paired, ask the user for the code shown in the plugin window and call pair.
@@ -70,6 +70,7 @@ const GROUPS: Record<string, string[]> = {
   styles: ["list_styles", "create_style", "apply_style", "list_variables", "create_variables", "bind_variable"],
   organise: ["create_section", "get_annotations", "set_annotations", "get_prototype", "link_prototype"],
   figjam: ["figjam_board"],
+  motion: ["motion_context", "animate", "remove_motion"],
   library: ["catalog_library", "list_libraries", "search_library", "insert_library_component", "apply_library_style", "list_enabled_library_variables"],
 };
 const registered: Record<string, any> = {};
@@ -388,6 +389,24 @@ tool("figjam_board", "FigJam only: build a board in one call. items [{ref, type:
   items: z.array(z.record(z.any())), connections: z.array(z.record(z.any())).optional(),
   x: z.number().optional(), y: z.number().optional(), columns: z.number().optional(), gap: z.number().optional(), cell: z.number().optional(), focus: z.boolean().optional(),
 }, async (a) => run(() => bridge.send("figjam_board", a, 300000)));
+
+// ---------- motion ----------
+tool("motion_context", "Figma Motion: the timeline under a layer (or the selection): its duration, which layers are animated (tracks, animation styles), the playhead. keyframes: true adds full keyframe data; styles: true lists Figma's animation styles and their props.", {
+  nodeId: z.string().optional(), keyframes: z.boolean().optional(), styles: z.boolean().optional(), limit: z.number().optional(),
+}, async (a) => run(() => bridge.send("motion_context", a)));
+
+tool("animate", `Figma Motion: animate many layers in one call (layers inside a frame, not the top-level frame). Each item: {nodeId, preset?, tracks?, style?, delay?, duration?, distance?, ease?, replace?}.
+preset: fadeIn, fadeOut, slideUp, slideDown, slideLeft, slideRight, scaleIn, pop, spin, pulse. tracks: {FIELD: [{t, v, ease}]} with t in seconds from the item's start.
+Fields: OPACITY, TRANSLATION_X/Y (px, added to position), TRANSLATION_XY {x,y}, ROTATION (deg), SCALE_X/Y, SCALE_XY {x,y} (multipliers), WIDTH, HEIGHT, CORNER_RADIUS, STROKE_WEIGHT, STACK_SPACING, PATH_TRIM_START/END, fills.0 / strokes.0 ("#hex"), effects.0.RADIUS.
+ease: EASE_OUT, EASE_IN, EASE_IN_AND_OUT, LINEAR, GENTLE, QUICK, BOUNCY, SLOW, HOLD, "spring:0.3", {bezier:[x1,y1,x2,y2]}. style: Figma style by id (Opacity, Position, Scale, Rotation, Size, Path, TextStagger) or {name, props}.
+stagger (s) offsets each item; the timeline is extended to fit. More: guide('motion').`, {
+  items: z.array(z.record(z.any())), stagger: z.number().optional(), duration: z.number().optional(),
+  distance: z.number().optional(), ease: z.any().optional(), extendTimeline: z.boolean().optional(),
+}, async (a) => run(() => bridge.send("animate", a, 120000)));
+
+tool("remove_motion", "Figma Motion: remove animation from layers. With no tracks/styles it removes everything; tracks: ['OPACITY', 'fills.0'] removes those tracks; styles: [appliedId] or true removes animation styles.", {
+  ids: z.array(z.string()), tracks: z.array(z.string()).optional(), styles: z.any().optional(),
+}, async (a) => run(() => bridge.send("remove_motion", a)));
 
 // ---------- code ----------
 tool("execute_code", `Run JavaScript in the plugin with the full Figma Plugin API. The code is an async function body: await freely and return a value.

@@ -7,7 +7,7 @@ export const GUIDE: Record<string, string> = {
 - Anything else: execute_code with the Plugin API. Read guide("plugin_api") first.
 - Check your work: export_image the result, and read warnings/missingFonts in replies.
 - Several files: list_files, use_file. Clicking into a plugin window makes that file active.
-Extra tools (groups edit, components, styles, organise, figjam, library) are reached through tools: tools({describe:"figjam"}) shows arguments, tools({call:"figjam_board", args:{...}}) runs one.
+Extra tools (groups edit, components, styles, organise, figjam, motion, library) are reached through tools: tools({describe:"figjam"}) shows arguments, tools({call:"figjam_board", args:{...}}) runs one.
 Topics: build_tree, auto_layout, text, components, styles, plugin_api, figjam, design_to_code, prototype.`,
 
   build_tree: `# build_tree
@@ -92,6 +92,19 @@ Sticky colours: gray, yellow, orange, red, pink, violet, blue, teal, green, whit
 3. export_assets(folder, items) saves image fills (original quality, by imageHash) and vectors (SVG) or layers (PNG).
 4. Treat the CSS as a reference: rebuild with the project's components and units, not absolute positions.
 For Framer: map auto layout stacks to Stacks, text styles to Framer text styles, variables to Framer tokens.`,
+
+  motion: `# Motion (Figma Motion timelines)
+Tools (group "motion"): motion_context, animate, remove_motion. Needs Figma Motion on the account (Plugin API beta).
+- Animate layers INSIDE a top-level frame; the frame owns the timeline. animate extends its duration to fit.
+- One call choreographs a whole screen: animate({stagger:0.08, items:[{nodeId:title, preset:"slideUp"}, {nodeId:body, preset:"fadeIn"}, {nodeId:cta, preset:"pop", delay:0.2}]}).
+- Custom tracks: {nodeId, tracks:{TRANSLATION_Y:[{t:0, v:40}, {t:0.6, v:0, ease:"EASE_OUT"}], OPACITY:[{t:0, v:0}, {t:0.4, v:1}]}}. Times are seconds from the item's start (delay + stagger).
+- Transform fields add to the resting state: TRANSLATION 0 = in place, SCALE 1 = normal size, ROTATION degrees (negative = clockwise). OPACITY, WIDTH, CORNER_RADIUS etc. replace the value.
+- Colours: tracks:{"fills.0":[{t:0, v:"#C8743A"}, {t:1, v:"#2A1A12"}]} (solid paints only). Effects: "effects.0.RADIUS".
+- The first keyframe holds back to 0s and the last holds to the end, so no padding keyframes are needed.
+- Easing is how the move INTO a keyframe feels: EASE_OUT for entrances, EASE_IN for exits, "spring:0.3" for bounce, HOLD to jump.
+- Text reveals: style:{name:"TextStagger", props:{textDelayGrouping:"WORD", opacityEnabled:true}} on a text layer keeps the text editable.
+- Writing a track replaces that field's track on the layer; replace:true clears the layer's motion first. remove_motion takes it off.
+- Keep UI motion subtle: 0.25–0.7s, stagger related items, EASE_OUT. export_image shows the resting state only; check with motion_context.`,
 
   prototype: `# Prototype
 get_prototype lists links and flows. link_prototype adds links:

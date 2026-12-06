@@ -94,6 +94,9 @@ async function runCommand(cmd, p, id) {
     case "design_context": progress(id); return designContext(p);
     case "export_assets": progress(id); return exportAssets(p);
     case "figjam_board": progress(id); return figjamBoard(p);
+    case "motion_context": return motionContext(p);
+    case "animate": progress(id); return animate(p);
+    case "remove_motion": return removeMotion(p);
     case "execute_code": return executeCode(p);
     case "catalog_library": progress(id); return catalogLibrary(p);
     case "insert_library_component": return insertLibraryComponent(p);

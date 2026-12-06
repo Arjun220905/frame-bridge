@@ -13,6 +13,7 @@ A local bridge between Claude (or any MCP client) and Figma. It runs on your mac
 - **Auto layout.** Rows, columns, wrap, padding, alignment, hug/fill and absolute children, in `build_tree`, `update_node` and a Shift+A-style `auto_layout` tool.
 - **Local components and batch edits.** Insert components with a chosen variant and properties, make components or variant sets, copy overrides between instances, edit many layers at once, and find-and-replace text without losing mixed styling.
 - **Design to code.** One call gives the layer tree with Figma's own Dev Mode CSS, styles, variables, components, assets and a screenshot. `export_assets` saves images and SVGs.
+- **Motion.** Animate a whole screen on Figma's Motion timeline in one call: presets (fade, slide, pop…), custom keyframes for position, scale, rotation, opacity, colour and effects, Figma's animation styles, and staggered timing.
 - **Styles, variables, sections, annotations, prototype links and FigJam boards.**
 - **Built-in guidance.** `guide` has tested recipes, and scripts are checked for syntax and API misuse before they run.
 - **One undo per action.** Every command is a single Ctrl+Z, and `undo` takes back Claude's last steps.
@@ -82,6 +83,7 @@ There's no server to start and no channel to join. The link opens the first time
 | Organise | `create_section`, `get_annotations`, `set_annotations`, `get_prototype`, `link_prototype` |
 | Design to code | `design_context`, `export_assets` |
 | FigJam | `figjam_board` |
+| Motion | `motion_context`, `animate`, `remove_motion` |
 | Code | `execute_code` (inline or a `.js` file, checked for mistakes before it's sent) |
 | Check and undo | `compare_visual`, `undo` |
 | Help | `guide` |
@@ -98,6 +100,7 @@ To keep Claude's context small, only the core tools are on at start (link, read,
 | `styles` | styles and variables tools |
 | `organise` | sections, annotations, prototype links |
 | `figjam` | `figjam_board` |
+| `motion` | `motion_context`, `animate`, `remove_motion` (Figma Motion timelines) |
 | `library` | all library tools |
 
 Claude reaches them through the `tools` tool, which works in every client with no restart:
