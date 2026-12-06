@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.agnihotriharshit61/frame-bridge",
+  "title": "Frame Bridge",
+  "description": "Local, unlimited Figma bridge: build whole designs in one call and run Plugin API code.",
+  "repository": {
+    "url": "https://github.com/agnihotriharshit61/frame-bridge",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/agnihotriharshit61/frame-bridge#readme",
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "figma-frame-bridge",
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
