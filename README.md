@@ -22,14 +22,14 @@ You need [Node.js](https://nodejs.org) 18 or newer and the Figma desktop app (or
 
 ### 1. Add Frame Bridge to your MCP client
 
-**Claude Desktop (one click).** Download `framebridge.mcpb` from the [latest release](https://github.com/agnihotriharshit61/frame-bridge/releases) and open it, or drag it onto **Settings → Extensions**.
+**Claude Desktop (one click).** Download `frame-bridge.mcpb` from the [latest release](https://github.com/agnihotriharshit61/frame-bridge/releases) and open it, or drag it onto **Settings → Extensions**.
 
 **Claude Desktop (config file).** Open **Settings → Developer → Edit Config** and add:
 
 ```json
 {
   "mcpServers": {
-    "FrameBridge": { "command": "npx", "args": ["-y", "framebridge"] }
+    "FrameBridge": { "command": "npx", "args": ["-y", "figma-frame-bridge"] }
   }
 }
 ```
@@ -37,10 +37,10 @@ You need [Node.js](https://nodejs.org) 18 or newer and the Figma desktop app (or
 **Claude Code.**
 
 ```bash
-claude mcp add framebridge -- npx -y framebridge
+claude mcp add frame-bridge -- npx -y figma-frame-bridge
 ```
 
-On Windows, use `claude mcp add framebridge -- cmd /c npx -y framebridge`.
+On Windows, use `claude mcp add frame-bridge -- cmd /c npx -y figma-frame-bridge`.
 
 **Cursor.** Add the same `mcpServers` entry as Claude Desktop to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project).
 
@@ -53,7 +53,7 @@ When Frame Bridge first starts, it puts the Figma plugin in a folder in your hom
 - macOS / Linux: `~/.frame-bridge/plugin/manifest.json`
 - Windows: `%USERPROFILE%\.frame-bridge\plugin\manifest.json`
 
-Run `npx -y framebridge plugin` to print the exact path. In Figma, go to **Plugins → Development → Import plugin from manifest…** and pick that `manifest.json`. The folder is updated whenever Frame Bridge updates, so you only import it once.
+Run `npx -y figma-frame-bridge plugin` to print the exact path. In Figma, go to **Plugins → Development → Import plugin from manifest…** and pick that `manifest.json`. The folder is updated whenever Frame Bridge updates, so you only import it once.
 
 ### 3. Run the plugin and pair
 
