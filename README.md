@@ -1,6 +1,5 @@
 # Frame Bridge
 
-![A coffee landing page built in Figma by Claude with Frame Bridge](docs/hero.png)
 
 <sub>Built by Claude with `build_tree`: real frames, auto layout, live text and native shapes.</sub>
 
