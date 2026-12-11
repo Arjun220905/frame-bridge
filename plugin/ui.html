@@ -122,7 +122,7 @@
         if (!(ev.data instanceof ArrayBuffer)) throw new Error("Invalid bridge message");
         if (phase === "challenge") {
           var clientNonce = crypto.getRandomValues(new Uint8Array(16));
-          channel = await createChannel(installationKey, new Uint8Array(ev.data), clientNonce, false);
+          channel = await createFrameBridgeChannel(installationKey, new Uint8Array(ev.data), clientNonce);
           phase = "ready";
           ws.send(clientNonce);
           return;
@@ -165,13 +165,14 @@
 
   // Messages from the plugin main thread
   window.onmessage = function (ev) {
-    if (ev.source !== parent) return;
+    var figmaTop = ev.source === top && (ev.origin === "https://www.figma.com" || ev.origin === "https://figma.com");
+    if (ev.source !== parent && !figmaTop) return;
     var m = ev.data && ev.data.pluginMessage;
     if (!m) return;
     if (m.type === "init") {
-      if (!globalThis.crypto || !crypto.subtle || !/^[0-9a-f]{64}$/.test(installationKey)) {
+      if (!globalThis.crypto?.getRandomValues || !/^[0-9a-f]{64}$/.test(installationKey)) {
         $("title").textContent = "Frame Bridge setup required";
-        $("msg").textContent = "Import the generated manifest and use a Figma runtime with Web Crypto.";
+        $("msg").textContent = "Import the generated manifest from the local Frame Bridge server.";
         return;
       }
       state.token = m.token; state.file = m.file; render();

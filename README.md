@@ -24,7 +24,7 @@ A local bridge between Claude (or any MCP client) and Figma. It runs on your mac
 
 ## Codex setup for this local build
 
-To register a source checkout, build it with Bun and Node.js:
+To register a source checkout, build it with Bun and Node.js 22:
 
 ```sh
 bun install --frozen-lockfile
@@ -156,7 +156,7 @@ bun run start   # run the server from source
 ```
 
 - Plugin sources live in `plugin/src/`. `bun run build:plugin` rebuilds `plugin/code.js`. `plugin/ui.html` is a template into which the server inserts the local channel implementation and installation key.
-- To run your checkout in a client, point it at `node /path/to/frame-bridge/dist/server.js` (after `bun run build`) or `bun run /path/to/frame-bridge/src/server.ts`.
+- To run your checkout in a client, point it at `node /path/to/frame-bridge/dist/server.js` (after `bun run build`) or run `bun run start` from this checkout.
 - `bun run pack:mcpb` builds the Claude Desktop extension from `mcpb/`. Keep its version in step with `package.json`.
 - Library catalogs (`catalog_library`) are saved in `~/.frame-bridge/library/`.
 
