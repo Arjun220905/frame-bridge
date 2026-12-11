@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bridge } from "./bridge.js";
+import { dataDir, loadLocalKey } from "./local-key.js";
 import { GUIDE, TOPICS, precheck } from "./guide.js";
 import { compareImages, decode, layersFor } from "./compare.js";
 import { resolveRead, resolveWrite } from "./paths.js";
@@ -17,7 +18,7 @@ import { resolveRead, resolveWrite } from "./paths.js";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const HOME = homedir();
 // User data lives in ~/.frame-bridge so it survives npx cache clears and package updates.
-const DATA_DIR = join(HOME, ".frame-bridge");
+const DATA_DIR = dataDir;
 const LIB_DIR = join(DATA_DIR, "library");
 const PLUGIN_DIR = join(DATA_DIR, "plugin");
 
@@ -25,16 +26,21 @@ const PLUGIN_DIR = join(DATA_DIR, "plugin");
 // one place and get updates when the package updates. Older checkouts kept catalogs in ./library.
 function setupDataDir() {
   try {
-    mkdirSync(PLUGIN_DIR, { recursive: true });
+    mkdirSync(PLUGIN_DIR, { recursive: true, mode: 0o700 });
+    const channel = readFileSync(join(ROOT, "plugin", "channel.js"), "utf8").replace("export async function", "async function");
+    const key = loadLocalKey();
     for (const f of ["manifest.json", "code.js", "ui.html"]) {
       const src = join(ROOT, "plugin", f), dst = join(PLUGIN_DIR, f);
-      const data = readFileSync(src);
-      if (!existsSync(dst) || !readFileSync(dst).equals(data)) writeFileSync(dst, data);
+      const data = f === "ui.html"
+        ? Buffer.from(readFileSync(src, "utf8").replace("/* FRAME_BRIDGE_CHANNEL */", () => channel)
+          .replace('"FRAME_BRIDGE_INSTALLATION_KEY"', JSON.stringify(key)))
+        : readFileSync(src);
+      if (!existsSync(dst) || !readFileSync(dst).equals(data)) writeFileSync(dst, data, { mode: 0o600 });
     }
     const oldLib = join(ROOT, "library");
     if (existsSync(oldLib) && !existsSync(LIB_DIR)) cpSync(oldLib, LIB_DIR, { recursive: true });
   } catch (e) {
-    process.stderr.write(`[frame-bridge] couldn't set up ${DATA_DIR}: ${e instanceof Error ? e.message : e}\n`);
+    throw new Error(`Could not set up Frame Bridge in ${DATA_DIR}`, { cause: e });
   }
 }
 setupDataDir();
@@ -72,7 +78,7 @@ const GROUPS: Record<string, string[]> = {
   motion: ["motion_context", "animate", "edit_keyframes", "copy_motion", "edit_motion_style", "set_timeline", "remove_motion"],
   library: ["catalog_library", "list_libraries", "search_library", "insert_library_component", "apply_library_style", "list_enabled_library_variables"],
 };
-const registered: Record<string, any> = {};
+const registered: Record<string, any> = Object.create(null);
 const tool: typeof server.tool = ((...args: any[]) => { const t = (server.tool as any)(...args); registered[args[0]] = t; return t; }) as any;
 const groupOn: Record<string, boolean> = {};
 function setGroup(g: string, on: boolean) {
@@ -528,7 +534,7 @@ describe: a group or tool name → its arguments. call + args: run any extra too
       return await (t.handler as any)(parsed, extra);
     }
     if (describe) {
-      const names = GROUPS[describe] ?? (registered[describe] ? [describe] : null);
+      const names = Object.hasOwn(GROUPS, describe) ? GROUPS[describe] : (registered[describe] ? [describe] : null);
       if (!names) throw new Error(`Unknown group or tool "${describe}". Groups: ${Object.keys(GROUPS).join(", ")}`);
       return text(names.map((n) => {
         const t = registered[n];
@@ -542,7 +548,7 @@ describe: a group or tool name → its arguments. call + args: run any extra too
         return { tool: n, description: t.description, args: argsOut };
       }));
     }
-    const bad = [...(enable ?? []), ...(disable ?? [])].filter((g) => !(g in GROUPS) && g !== "all");
+    const bad = [...(enable ?? []), ...(disable ?? [])].filter((g) => !Object.hasOwn(GROUPS, g) && g !== "all");
     if (bad.length) throw new Error(`Unknown group: ${bad.join(", ")}. Groups: ${Object.keys(GROUPS).join(", ")}, all`);
     const expand = (l?: string[]) => (l ?? []).flatMap((g) => (g === "all" ? Object.keys(GROUPS) : [g]));
     for (const g of expand(enable)) setGroup(g, true);
