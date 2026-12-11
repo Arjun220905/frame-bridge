@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { WebSocket } from "ws";
-import { createChannel } from "../plugin/channel.js";
+import { runInNewContext } from "node:vm";
 
 test("the built MCP server pairs with a local plugin and routes reads and writes", { timeout: 20_000 }, async (t) => {
   const home = await mkdtemp(join(tmpdir(), "frame-bridge-mcp-"));
@@ -41,12 +41,16 @@ test("the built MCP server pairs with a local plugin and routes reads and writes
   assert.equal(description.args["images?"].type, "object");
   const key = await readFile(join(home, ".frame-bridge", "channel-key"), "utf8");
   const html = await readFile(join(home, ".frame-bridge", "plugin", "ui.html"), "utf8");
-  assert(html.includes(key) && html.includes("async function createChannel"));
+  assert(html.includes(key) && html.includes("createFrameBridgeChannel"));
+  const browserBundle = await readFile(new URL("../dist/channel-browser.js", import.meta.url), "utf8");
+  const browserChannel = runInNewContext(browserBundle + "\n;globalThis.createFrameBridgeChannel", {
+    Uint8Array, ArrayBuffer, DataView, TextEncoder, TextDecoder, JSON,
+  });
 
   ws = new WebSocket(`ws://127.0.0.1:${port}`, { origin: "null" });
   const [serverNonce] = await once(ws, "message");
   const clientNonce = randomBytes(16);
-  const channel = await createChannel(key, serverNonce, clientNonce, false);
+  const channel = await browserChannel(key, serverNonce, clientNonce);
   async function exchange(message) {
     const next = once(ws, "message");
     ws.send(message);

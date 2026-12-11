@@ -28,7 +28,7 @@ const PLUGIN_DIR = join(DATA_DIR, "plugin");
 function setupDataDir() {
   try {
     mkdirSync(PLUGIN_DIR, { recursive: true, mode: 0o700 });
-    const channel = readFileSync(join(ROOT, "plugin", "channel.js"), "utf8").replace("export async function", "async function");
+    const channel = readFileSync(join(ROOT, "dist", "channel-browser.js"), "utf8");
     const key = loadLocalKey();
     for (const f of ["manifest.json", "code.js", "ui.html"]) {
       const src = join(ROOT, "plugin", f), dst = join(PLUGIN_DIR, f);

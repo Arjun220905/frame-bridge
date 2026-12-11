@@ -33,7 +33,7 @@
     "plugin/manifest.json",
     "plugin/code.js",
     "plugin/ui.html",
-    "plugin/channel.js",
+    "THIRD_PARTY_NOTICES.md",
     "README.md",
     "LICENSE"
   ],
@@ -41,9 +41,10 @@
     "node": ">=18"
   },
   "scripts": {
-    "start": "bun run src/server.ts",
+    "start": "bun run build:channel && bun run src/server.ts",
     "build:plugin": "node scripts/build-plugin.mjs",
-    "build": "node scripts/build-plugin.mjs && bun build src/server.ts --target=node --outfile dist/server.js",
+    "build:channel": "bun build plugin/channel-browser.js --target=browser --format=iife --outfile dist/channel-browser.js",
+    "build": "node scripts/build-plugin.mjs && bun run build:channel && bun build src/server.ts --target=node --outfile dist/server.js",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test src/*.test.ts",
     "test:integration": "node --test test/bridge.test.mjs",
@@ -53,6 +54,8 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.0",
     "@types/node": "^22.0.0",
     "@types/pngjs": "^6.0.5",
     "@types/ws": "^8.5.12",
