@@ -151,6 +151,7 @@ bun install
 bun run check   # typecheck
 bun test        # tests
 bun run build   # plugin/code.js and dist/server.js
+npm run test:integration  # Pairing and tool routing with a local plugin fixture
 bun run start   # run the server from source
 ```
 

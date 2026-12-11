@@ -46,6 +46,7 @@
     "build": "node scripts/build-plugin.mjs && bun build src/server.ts --target=node --outfile dist/server.js",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test src/*.test.ts",
+    "test:integration": "node --test test/bridge.test.mjs",
     "prepublishOnly": "npm run build",
     "prepack": "npm run build",
     "pack:mcpb": "npx -y @anthropic-ai/mcpb pack mcpb frame-bridge.mcpb"
