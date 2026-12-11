@@ -109,6 +109,8 @@ There's no server to start and no channel to join. The link opens the first time
 | Help | `guide` |
 | Libraries | `catalog_library`, `list_libraries`, `search_library`, `insert_library_component`, `apply_library_style`, `list_enabled_library_variables` |
 
+Image imports accept local files, data URIs, and HTTP(S) URLs. Each command allows up to 64 MiB of image data and gives network downloads a shared 30-second deadline. When exported assets share a name, the server adds numeric suffixes and returns the actual output paths.
+
 ### Core and extra tools
 
 To keep Claude's context small, only the core tools are on at start (link, read, build and edit, local instances, design to code, code, compare, undo, guide). The other groups switch on when needed:

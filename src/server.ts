@@ -14,6 +14,7 @@ import { dataDir, loadLocalKey } from "./local-key.js";
 import { GUIDE, TOPICS, precheck } from "./guide.js";
 import { compareImages, decode, layersFor } from "./compare.js";
 import { resolveRead, resolveWrite } from "./paths.js";
+import { loadImages, saveUniqueAsset } from "./assets.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const HOME = homedir();
@@ -95,17 +96,6 @@ async function run(fn: () => Promise<unknown>) {
 }
 
 const MIME: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp" };
-
-// Turn {name: path | url | data-uri} into {name: base64}
-async function loadImages(images: Record<string, string> | undefined, baseDir: string) {
-  const out: Record<string, string> = {};
-  for (const [k, ref] of Object.entries(images ?? {})) {
-    if (ref.startsWith("data:")) out[k] = ref.slice(ref.indexOf(",") + 1);
-    else if (/^https?:\/\//.test(ref)) out[k] = Buffer.from(await (await fetch(ref)).arrayBuffer()).toString("base64");
-    else out[k] = (await readFile(abs(ref, baseDir))).toString("base64");
-  }
-  return out;
-}
 
 const color = z.union([z.string(), z.object({ r: z.number(), g: z.number(), b: z.number(), a: z.number().optional() })]);
 const paint = z.object({
@@ -383,8 +373,7 @@ tool("export_assets", "Save image fills (by imageHash from design_context, origi
   for (const r of res) {
     if (r.error) { saved.push(r); continue; }
     const buf = Buffer.from(r.base64, "base64");
-    const file = join(dir, `${safe(r.name)}.${sniff(buf)}`);
-    await writeFile(file, buf);
+    const file = await saveUniqueAsset(dir, safe(r.name), sniff(buf), buf);
     saved.push({ file, bytes: buf.length });
   }
   return saved;
